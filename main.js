@@ -7,6 +7,8 @@ let loadedObject = null;
 
 let diffuseMap = null;
 let diffuseMapLoading = false;
+let normalMap = null;
+
 let mesh = null;
 let geometry = null;
 let vertices = null;
@@ -215,12 +217,40 @@ function loadDiffuseMap(url) {
 
         // Call the callback function with the image data
         diffuseMap = ({
-            data: imageData.data, // Raw pixel data (Uint8ClampedArray)
+            data: imageData.data,
             width: image.width,
             height: image.height
         });
 
         diffuseMapLoading = false;
+    };
+}
+
+function loadNormalMap(url) {
+    const image = new Image();
+    image.src = url;
+
+    image.onload = function() {
+        // Create an off-screen canvas to extract pixel data
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+
+        // Set the canvas size to match the image dimensions
+        canvas.width = image.width;
+        canvas.height = image.height;
+
+        // Draw the image onto the canvas
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+        // Extract the pixel data (RGBA values)
+        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+
+        // Call the callback function with the image data
+        normalMap = ({
+            data: imageData.data,
+            width: image.width,
+            height: image.height
+        });
     };
 }
 
@@ -398,7 +428,7 @@ function renderWireframe(currentTime) {
  * @returns 
  */
 function renderWithTexture(currentTime) {
-    if (!loadedObject || !diffuseMap) return;
+    if (!loadedObject || !diffuseMap || !normalMap) return;
     if (!mesh) {
         loadedObject.traverse((child) => {
             if (child.isMesh) {
@@ -528,6 +558,7 @@ function rasterizeTriangle(v0, v1, v2, uv0, uv1, uv2, normal0, normal1, normal2)
 
                 // Sample the texture using the interpolated UV coordinates
                 const textureColour = sampleTexture(diffuseMap, diffuseMap.width, diffuseMap.height, interpolatedUV);
+                const normalColour = sampleTexture(normalMap, normalMap.width, normalMap.height, interpolatedUV);
 
                 const interpolatedNormal = new THREE.Vector3(
                     (u * normal0.x + v * normal1.x + w * normal2.x),
@@ -717,4 +748,5 @@ document.addEventListener("mouseup", function onEvent(event) {
 });
 
 loadDiffuseMap(modelList[modelIndex].diffuse);
+loadNormalMap("models/basketball_n.png");
 loadObj(modelList[modelIndex].obj, render);
